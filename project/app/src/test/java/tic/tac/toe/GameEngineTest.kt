@@ -215,6 +215,67 @@ class GameEngineTest {
         assertNull(board[move!!])
     }
 
+    @Test
+    fun `experienced uses recursive search to prevent an opposite corner fork`() {
+        val board = BoardState(
+            config = BoardConfig.CLASSIC,
+            cells = listOf(
+                Mark.X, null, null,
+                null, Mark.O, null,
+                null, null, Mark.X,
+            ),
+        )
+        val safeEdgeMoves = setOf(
+            cell(0, 1),
+            cell(1, 0),
+            cell(1, 2),
+            cell(2, 1),
+        )
+
+        val move = GameEngine.chooseExperiencedMove(
+            board = board,
+            androidMark = Mark.O,
+            random = Random(1),
+        )
+
+        assertTrue("Expected an edge move, but got $move", move in safeEdgeMoves)
+    }
+
+    @Test
+    fun `experienced takes the center to answer a classic corner opening`() {
+        val board = boardWithMarks(
+            config = BoardConfig.CLASSIC,
+            positions = listOf(cell(0, 0)),
+            mark = Mark.X,
+        )
+
+        val move = GameEngine.chooseExperiencedMove(
+            board = board,
+            androidMark = Mark.O,
+            random = Random(1),
+        )
+
+        assertEquals(cell(1, 1), move)
+    }
+
+    @Test
+    fun `experienced recursive search returns a legal move on a larger board`() {
+        val config = BoardConfig(width = 5, height = 5, marksToWin = 4)
+        var board = GameEngine.emptyBoard(config)
+        board = GameEngine.tryPlaceMark(board, cell(2, 2), Mark.X)!!
+        board = GameEngine.tryPlaceMark(board, cell(1, 1), Mark.O)!!
+        board = GameEngine.tryPlaceMark(board, cell(2, 3), Mark.X)!!
+
+        val move = GameEngine.chooseExperiencedMove(
+            board = board,
+            androidMark = Mark.O,
+            random = Random(1),
+        )
+
+        assertNotNull(move)
+        assertNull(board[move!!])
+    }
+
     private fun boardWithMarks(
         config: BoardConfig,
         positions: List<CellPosition>,
